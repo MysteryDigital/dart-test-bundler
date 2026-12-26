@@ -4,3 +4,8 @@ exclude_paths:
   - "test/test_bundle/**"
   - "coverage/**"
   - "CHANGELOG.md"
+# Codacy runs dartanalyzer without `dart pub get`, so every package: import
+# fails to resolve and ~600 false errors follow. CI runs the real `dart analyze`.
+engines:
+  dartanalyzer:
+    enabled: false
