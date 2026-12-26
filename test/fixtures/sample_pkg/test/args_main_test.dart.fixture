@@ -1,0 +1,7 @@
+import 'package:test/test.dart';
+
+void main([List<String> args = const []]) {
+  test('args main', () {
+    expect(args, isA<List<String>>());
+  });
+}

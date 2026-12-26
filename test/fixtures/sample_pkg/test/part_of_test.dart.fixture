@@ -1,0 +1,3 @@
+part of 'clean_a_test.dart';
+
+void partHelper() {}

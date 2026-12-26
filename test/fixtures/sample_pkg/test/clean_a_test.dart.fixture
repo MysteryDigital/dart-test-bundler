@@ -1,0 +1,13 @@
+import 'package:sample_pkg/counter.dart';
+import 'package:test/test.dart';
+
+String helper() => 'a';
+
+void main() {
+  test('inc', () {
+    final c = Counter()..inc();
+    expect(c.value, 1);
+    expect(helper(), 'a');
+  });
+  test('skipped one', () {}, skip: 'on purpose');
+}

@@ -1,0 +1,21 @@
+name: dart_test_bundler
+description: Pure Dart CLI that speeds up and instruments dart test. No Flutter needed.
+version: 0.0.1
+repository: https://github.com/MysteryDigital/dart-test-bundler
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+executables:
+  dartTestBundler: dart_test_bundler
+  dart_test_bundler: dart_test_bundler
+
+dependencies:
+  args: ^2.4.2
+  path: ^1.9.0
+  yaml: ^3.1.2
+  coverage: ^1.7.2
+
+dev_dependencies:
+  test: ^1.25.0
+  lints: ^4.0.0

@@ -1,0 +1,11 @@
+import 'package:sample_pkg/counter.dart';
+import 'package:test/test.dart';
+
+void main() {
+  test('reset', () {
+    final c = Counter()
+      ..inc()
+      ..reset();
+    expect(c.value, 0);
+  });
+}

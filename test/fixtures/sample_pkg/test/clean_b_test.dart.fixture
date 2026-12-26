@@ -1,0 +1,12 @@
+import 'package:sample_pkg/counter.dart';
+import 'package:test/test.dart';
+
+String helper() => 'b';
+
+void main() {
+  test('dec', () {
+    final c = Counter()..dec();
+    expect(c.value, -1);
+    expect(helper(), 'b');
+  });
+}

@@ -1,0 +1,9 @@
+import 'package:sample_pkg/shared_state.dart';
+import 'package:test/test.dart';
+
+void main() {
+  test('sets shared mode and never resets it', () {
+    sharedMode = 'dirty';
+    expect(sharedMode, 'dirty');
+  });
+}

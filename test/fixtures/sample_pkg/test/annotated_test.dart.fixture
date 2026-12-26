@@ -1,0 +1,11 @@
+@TestOn('vm')
+@Timeout(Duration(seconds: 30))
+library;
+
+import 'package:test/test.dart';
+
+void main() {
+  test('annotated', () {
+    expect(true, isTrue);
+  });
+}
