@@ -1,3 +1,7 @@
+/// Bundles, runs and checks `dart test` suites: coverage gates, failure
+/// cards and leak detection (`doctor`) for pure Dart packages.
+library;
+
 export 'src/bundle/bundle_generator.dart';
 export 'src/bundle/sharding.dart';
 export 'src/cli/runner.dart' show runCli;

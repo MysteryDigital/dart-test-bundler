@@ -1,3 +1,4 @@
+/// Verdict of the coverage gate, with a message to show.
 class GateResult {
   GateResult(this.ok, this.messages);
   final bool ok;
@@ -14,6 +15,7 @@ bool coverageEnabled(
         required bool failOnDrop}) =>
     coverage || cliMin != null || failOnDrop;
 
+/// Checks coverage against a minimum and, optionally, against the previous run.
 GateResult evaluateGate(
     {required double? pct,
     double? min,

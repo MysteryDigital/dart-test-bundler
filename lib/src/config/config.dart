@@ -6,6 +6,7 @@ import 'package:yaml/yaml.dart';
 const _known = {'min_coverage', 'coverage_exclude', 'exclude', 'standalone'};
 const defaultCoverageExclude = ['lib/**.g.dart', 'lib/**.freezed.dart'];
 
+/// Settings read from the `dart_test_bundler:` section of `pubspec.yaml`.
 class Config {
   Config({
     this.minCoverage,

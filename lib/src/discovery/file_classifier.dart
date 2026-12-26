@@ -1,6 +1,7 @@
 /// Why a file is not bundled, or null when it can be bundled.
 enum Standalone { annotation, asyncOrArgsMain, noMain, browser, glob }
 
+/// Whether a test file can be bundled, and why not if it cannot.
 class Classification {
   const Classification({this.standalone, this.partOf = false});
   final Standalone? standalone;
@@ -78,6 +79,7 @@ final _browserImport = RegExp(
     r'''^[ \t]*(import|export)[ \t]+['"]dart:(html|js|js_interop|js_interop_unsafe)['"]''',
     multiLine: true);
 
+/// Decides from the source text whether a test file can join a bundle.
 Classification classifySource(String source,
     {bool matchesStandaloneGlob = false}) {
   final noComments = stripSource(source, blankStrings: false);

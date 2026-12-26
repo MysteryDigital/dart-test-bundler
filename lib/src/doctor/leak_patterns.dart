@@ -1,3 +1,4 @@
+/// A source pattern that often leaks state between test files.
 class LeakPattern {
   const LeakPattern(this.name, this.regex, this.fix);
   final String name;
@@ -5,6 +6,7 @@ class LeakPattern {
   final String fix;
 }
 
+/// A [LeakPattern] found in one test file.
 class PatternHit {
   PatternHit(this.pattern, this.line, this.text);
   final LeakPattern pattern;

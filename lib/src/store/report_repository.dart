@@ -9,6 +9,7 @@ const reportHeader =
 const statusSuccess = '\u2705 success';
 const statusFailure = '\u274C failure';
 
+/// One row of `.testRocket/report.csv`.
 class ReportRow {
   ReportRow({
     required this.author,
