@@ -6,16 +6,19 @@ sealed class TestEvent {
   final int time;
 }
 
+/// The `start` event of a `dart test` JSON run.
 class StartEvent extends TestEvent {
   const StartEvent(super.time);
 }
 
+/// A `suite` event: a test file was loaded.
 class SuiteEvent extends TestEvent {
   const SuiteEvent(super.time, this.id, this.path);
   final int id;
   final String? path;
 }
 
+/// A `group` event: a test group was declared.
 class GroupEvent extends TestEvent {
   const GroupEvent(super.time, this.id, this.name, this.suiteId, this.parentId);
   final int id;
@@ -24,6 +27,7 @@ class GroupEvent extends TestEvent {
   final int? parentId;
 }
 
+/// A `testStart` event: a test began.
 class TestStartEvent extends TestEvent {
   const TestStartEvent(super.time,
       {required this.id,
@@ -50,12 +54,14 @@ class TestStartEvent extends TestEvent {
   final int? rootColumn;
 }
 
+/// A `print` event: a test wrote output.
 class PrintEvent extends TestEvent {
   const PrintEvent(super.time, this.testId, this.message);
   final int testId;
   final String message;
 }
 
+/// An `error` event: a test threw or failed.
 class ErrorEvent extends TestEvent {
   const ErrorEvent(
       super.time, this.testId, this.error, this.stackTrace, this.isFailure);
@@ -65,6 +71,7 @@ class ErrorEvent extends TestEvent {
   final bool isFailure;
 }
 
+/// A `testDone` event: a test finished with a result.
 class TestDoneEvent extends TestEvent {
   const TestDoneEvent(
       super.time, this.testId, this.result, this.skipped, this.hidden);
@@ -74,6 +81,7 @@ class TestDoneEvent extends TestEvent {
   final bool hidden;
 }
 
+/// The `done` event: the whole run finished.
 class DoneEvent extends TestEvent {
   const DoneEvent(super.time, this.success);
   final bool? success;

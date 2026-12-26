@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.2
+
+- Fix the package archive: `lib/src/coverage/` is now included.
+- Add API documentation and an `example/`.
+
 ## 0.0.1
 
 - Commands: `run`, `bundle`, `doctor`, `hook install`.

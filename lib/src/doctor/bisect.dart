@@ -1,6 +1,7 @@
 /// Runs the files in order; returns true when the last file (the victim) fails.
 typedef BisectProbe = Future<bool> Function(List<String> order);
 
+/// Outcome of bisecting a failing file against the files that ran before it.
 class BisectResult {
   BisectResult({
     this.culprit,

@@ -13,6 +13,7 @@ int doctorExitCode({
   return 0;
 }
 
+/// Findings for one test file that fails after another file ran.
 class VictimReport {
   VictimReport({
     required this.file,
@@ -43,6 +44,7 @@ class VictimReport {
       };
 }
 
+/// Result of running the test files in one order.
 class OrderReport {
   OrderReport(this.name, this.exitCode, this.failedFiles);
   final String name;
@@ -52,6 +54,7 @@ class OrderReport {
       {'name': name, 'exitCode': exitCode, 'failedFiles': failedFiles};
 }
 
+/// The full result of a `doctor` run.
 class DoctorReport {
   DoctorReport({
     required this.exitCode,

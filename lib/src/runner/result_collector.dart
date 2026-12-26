@@ -5,6 +5,7 @@ import 'json_events.dart';
 
 const noExceptionMessage = 'Test failed without an uncaught exception.';
 
+/// One failed test with its file, name and error text.
 class FailedCase {
   FailedCase({
     required this.name,
@@ -26,6 +27,7 @@ class FailedCase {
   final List<String> prints;
 }
 
+/// Totals and failures collected from one test run.
 class RunResult {
   int total = 0;
   int passed = 0;

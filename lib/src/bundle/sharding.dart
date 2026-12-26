@@ -1,3 +1,4 @@
+/// Clamps [c] to the supported shard range of 1 to 16.
 int clampConcurrency(int c) => c < 1 ? 1 : (c > 16 ? 16 : c);
 
 /// Splits [files] into at most [concurrency] shards.
