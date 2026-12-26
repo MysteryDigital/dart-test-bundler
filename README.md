@@ -178,3 +178,7 @@ dart_test_bundler is an independent reimplementation of the behaviour of test_ro
 ## Not in this version
 
 `trends`, `activate`, an MCP server, one process per shard, and CI sharding.
+
+## Laws (invariant tests)
+
+`laws/` holds [lexlegis](https://github.com/quodlex/lexlegis-dart) laws. They run random sequences and check invariants: shards partition the files, the lcov percent stays in range, the coverage gate never passes a drop, and (end to end, through the real CLI on a fixture package) the exit code follows the bug, the test total does not depend on the mode, and the report has one row per full run. Run them with `dart run lexlegis`. A pass is not proof, only that the search found nothing.

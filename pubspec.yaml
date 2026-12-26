@@ -19,3 +19,5 @@ dependencies:
 dev_dependencies:
   test: ^1.25.0
   lints: ^4.0.0
+  lexlegis:
+    git: https://github.com/quodlex/lexlegis-dart.git
