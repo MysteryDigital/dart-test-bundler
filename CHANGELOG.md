@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.0.3
 
 - Coverage now counts only the `lib/` files that tests load, like `coverage:test_with_coverage`. Before, every unloaded `lib/` file was added with zero hits, which lowered the percent. The README said the opposite. Add `--include-unloaded` to get the old behavior. The gate uses the same lcov file in both modes.
 - Generated bundle files now go to `.dart_tool/dart_test_bundler/` instead of `test/test_bundle/`. A test that scans `test/` no longer sees them. The failed list and the lock file moved there too.

@@ -13,7 +13,8 @@ void cleanCoverage(String root) {
 }
 
 /// Converts the raw coverage into `coverage/lcov.info` and returns the
-/// percent. Only files that a test loaded count, unless [includeUnloaded]. Throws when there is no raw data.
+/// percent. Only files that a test loaded count, unless [includeUnloaded].
+/// Throws when there is no raw data.
 Future<double?> buildLcov(String root, List<String> exclude,
     {bool includeUnloaded = false}) async {
   final raw = Directory(p.join(root, rawCoverageDir));

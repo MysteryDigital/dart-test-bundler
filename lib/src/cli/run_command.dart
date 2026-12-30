@@ -76,7 +76,9 @@ class RunOptions {
 
 bool _hasUnionRule(String root) {
   final f = File(p.join(root, '.gitattributes'));
-  return !Directory(p.join(root, '.git')).existsSync() ||
+  return FileSystemEntity.typeSync(p.join(root, '.git')) ==
+          FileSystemEntityType.notFound || // .git may be a file (worktree)
+
       (f.existsSync() && f.readAsStringSync().contains('report.csv'));
 }
 
