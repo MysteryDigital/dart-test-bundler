@@ -5,25 +5,6 @@ import 'package:path/path.dart' as p;
 import '../util/paths.dart';
 import 'bundle_generator.dart';
 
-const bundleDirName = 'test_bundle';
-
-/// Adds [line] to the text file at [path] when absent. Creates the file.
-void ensureLine(String path, String line) {
-  final f = File(path);
-  final text = f.existsSync() ? f.readAsStringSync() : '';
-  if (text.split('\n').map((l) => l.trim()).contains(line)) return;
-  final sep = text.isEmpty || text.endsWith('\n') ? '' : '\n';
-  f.writeAsStringSync('$text$sep$line\n');
-}
-
-void ensureIgnoreFiles(String root) {
-  ensureLine(p.join(root, '.gitignore'), 'test/$bundleDirName/');
-  if (Directory(p.join(root, '.git')).existsSync()) {
-    ensureLine(
-        p.join(root, '.gitattributes'), '.testRocket/report.csv merge=union');
-  }
-}
-
 /// Deletes generated `bundle*.dart` and `doctor_*.dart`.
 void cleanBundleDir(String root) {
   final dir = Directory(bundleDirOf(root));
@@ -45,7 +26,7 @@ void cleanBundleDir(String root) {
 String writeBundleFile(String root, String name, String source) {
   final dir = Directory(bundleDirOf(root))..createSync(recursive: true);
   File(p.join(dir.path, name)).writeAsStringSync(source);
-  return posix(p.join('test', bundleDirName, name));
+  return posix(p.relative(p.join(dir.path, name), from: root));
 }
 
 /// Writes one file per shard. [indexOf] gives the global index of a file.

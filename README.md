@@ -44,6 +44,7 @@ The package root is the last argument. The default is the current folder. The fo
 | `--coverage` | Collect coverage. |
 | `--min-coverage <pct>` | If coverage is below this value, the run fails. Turns coverage on. |
 | `--fail-on-drop` | If coverage is below the last recorded value, the run fails. Turns coverage on. |
+| `--include-unloaded` | Count `lib/` files that no test loads, with zero hits. Off by default. See Coverage. |
 | `--failed` | Run only the files that failed last time. |
 | `--no-bundle` | Run the files directly. No generated bundle. |
 | `--no-report` | Do not add a row to `.testRocket/report.csv`. |
@@ -63,7 +64,7 @@ If `dart test` fails and finds no test failure (for example a compile error), da
 
     dartTestBundler bundle [path] [--faster -c n] [--exclude glob]
 
-Writes and formats the bundle files in `test/test_bundle/`. Runs no tests.
+Writes and formats the bundle files in `.dart_tool/dart_test_bundler/`. Runs no tests. The files stay there until the next `run` or `bundle`.
 
 ### doctor
 
@@ -89,7 +90,7 @@ Exit codes:
 
     dartTestBundler hook install [path] [--force]
 
-Writes `.git/hooks/pre-commit`. The hook runs `dartTestBundler run --faster --coverage` and adds `.testRocket/report.csv` and `.gitattributes`. It does not replace an existing hook unless you pass `--force`.
+Writes `.git/hooks/pre-commit`. The hook runs `dartTestBundler run --faster --coverage` and adds `.testRocket/report.csv`. It does not replace an existing hook unless you pass `--force`.
 
 ## Configuration
 
@@ -111,9 +112,7 @@ A flag on the command line wins over the pubspec. An unknown key gives a warning
 
 ## How bundling works
 
-dart_test_bundler finds the files that end in `_test.dart` under `test/`. It skips `test/test_bundle/` and `test/fixtures/`. It writes one Dart file for each shard to `test/test_bundle/`. Each bundle imports its test files and calls their `main` inside a group. The group name is `tests` followed by the file path. All bundles run in one `dart test` process.
-
-dart_test_bundler adds `test/test_bundle/` to `.gitignore`. In a git repository it also adds `.testRocket/report.csv merge=union` to `.gitattributes`.
+dart_test_bundler finds the files that end in `_test.dart` under `test/`. It skips `test/fixtures/`. It writes one Dart file for each shard to `.dart_tool/dart_test_bundler/`, outside `test/`, so a test that scans `test/` never sees the generated files. Each bundle imports its test files by relative path (`../../test/...`) and calls their `main` inside a group. The group name is `tests` followed by the file path. All bundles run in one `dart test` process. `run` deletes the bundle files when it ends, also when the tests fail, and when you stop it with Ctrl+C (SIGINT) or SIGTERM. Files are created with the default umask. dart_test_bundler never changes file modes.
 
 ### Files that are not bundled
 
@@ -136,15 +135,19 @@ For pure Dart, `dart test` already loads each file as its own suite. Bundling mo
 
 ## Failed files
 
-After each run dart_test_bundler writes `test/test_bundle/failed_tests.json`. It holds the files that failed. If a run passes, the file is deleted. If a run fails and no file can be found for the failure, the old list stays and a warning shows. `run --failed` runs only the listed files. It does not add a report row (use `--report-partial` to add one).
+After each run dart_test_bundler writes `.dart_tool/dart_test_bundler/failed_tests.json`. It holds the files that failed. If a run passes, the file is deleted. If a run fails and no file can be found for the failure, the old list stays and a warning shows. `run --failed` runs only the listed files. It does not add a report row (use `--report-partial` to add one).
 
 ## Coverage
 
-dart_test_bundler runs `dart test --coverage=coverage/raw`. It converts the result in process with the `coverage` package and writes `coverage/lcov.info`. It drops the files that match `coverage_exclude`. The percent is `LH / LF * 100`, with one decimal. Only files that the tests load appear in the result.
+dart_test_bundler runs `dart test --coverage=coverage/raw`. It converts the result in process with the `coverage` package and writes `coverage/lcov.info`. It drops the files that match `coverage_exclude`. The percent is `LH / LF * 100`, with one decimal. By default only the `lib/` files that the tests load appear in the result. This is the same definition as `dart run coverage:test_with_coverage`, so the numbers are comparable. A file that no test imports is not counted. With `--include-unloaded`, every `lib/**.dart` file that no test loaded is added with all its code lines at zero hits. The percent drops, and `--min-coverage` and `--fail-on-drop` use that same lcov file. The count of lines in an unloaded file is a text heuristic (no comments, directives or lone braces). Do not compare a percent from a run with the flag to one from a run without it. `--fail-on-drop` compares with the last report row, so keep the flag the same between runs.
 
 - If the percent is below 80, `--min-coverage 80` fails the run. A value that is equal passes.
 - `--fail-on-drop` compares with the newest row in `report.csv` that has a coverage value. If there is none, it passes and prints `baseline set`.
 - If coverage is required and cannot be measured, the run fails.
+
+## Files that dart_test_bundler writes
+
+`run` writes only these: `coverage/` (with `--coverage`), `.testRocket/` (the report and the timings, unless `--no-report`) and `.dart_tool/dart_test_bundler/`. It never edits `.gitignore`, `.gitattributes` or any file in your tests. In a git repository, when `.gitattributes` has no rule for the report, `run` prints a hint to add `.testRocket/report.csv merge=union`.
 
 ## Report
 

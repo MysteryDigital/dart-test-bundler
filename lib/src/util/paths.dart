@@ -32,4 +32,5 @@ bool matchesAnyGlob(String path, Iterable<String> globs) {
 }
 
 String testDirOf(String root) => p.join(root, 'test');
-String bundleDirOf(String root) => p.join(root, 'test', 'test_bundle');
+String bundleDirOf(String root) =>
+    p.join(root, '.dart_tool', 'dart_test_bundler');

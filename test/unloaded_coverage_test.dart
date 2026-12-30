@@ -19,4 +19,27 @@ void main() {
     expect(lcovPercent(out), lessThan(100));
     expect(lcovPercent(out), 25.0);
   });
+
+  test('files with no code lines are skipped, block comments are not code', () {
+    final d = Directory.systemTemp.createTempSync('dr_cov_');
+    addTearDown(() => d.deleteSync(recursive: true));
+    Directory('${d.path}/lib/src').createSync(recursive: true);
+    File('${d.path}/lib/barrel.dart')
+        .writeAsStringSync("library;\nexport 'src/x.dart';\n");
+    File('${d.path}/lib/src/x.dart')
+        .writeAsStringSync('/* a\n b */\nint x = 1;\n// c\n');
+    final out = addUnloadedFiles('', d.path);
+    expect(out, isNot(contains('barrel.dart')));
+    expect(out, contains('SF:lib/src/x.dart'));
+    expect(out, contains('LF:1\n'));
+  });
+
+  test('coverage_exclude also applies to unloaded files', () {
+    final d = Directory.systemTemp.createTempSync('dr_cov_');
+    addTearDown(() => d.deleteSync(recursive: true));
+    Directory('${d.path}/lib').createSync();
+    File('${d.path}/lib/a.g.dart').writeAsStringSync('int a = 1;\n');
+    final out = filterLcov(addUnloadedFiles('', d.path), ['**/*.g.dart']);
+    expect(out, isNot(contains('a.g.dart')));
+  });
 }

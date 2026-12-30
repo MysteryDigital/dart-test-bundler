@@ -9,7 +9,7 @@ import 'run_command.dart';
 const hookScript = '''#!/bin/sh
 set -e
 dartTestBundler run --faster --coverage
-git add .testRocket/report.csv .gitattributes
+git add .testRocket/report.csv
 ''';
 
 class HookCommand extends Command<int> {

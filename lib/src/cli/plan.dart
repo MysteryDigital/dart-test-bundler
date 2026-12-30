@@ -68,7 +68,6 @@ Future<Plan> makePlan({
   }
 
   console.line('${bundleable.length} bundled, ${standalone.length} standalone');
-  ensureIgnoreFiles(root);
   final shards = faster
       ? shard(bundleable, c, timings: readTimings(root))
       : (bundleable.isEmpty ? <List<String>>[] : [bundleable]);
