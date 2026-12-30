@@ -12,8 +12,9 @@ class BundleEntry {
   String get prefix => importPrefix(index);
 }
 
-/// Dart source of one bundle. The bundle lives in `test/test_bundle/`, so
-/// every import is `../<path>` and the group name is `tests` then the path.
+/// Dart source of one bundle. The bundle lives in `.dart_tool/dart_test_bundler/`,
+/// outside `test/`, so every import is `../../test/<path>` and the group name
+/// is `tests` then the path.
 String generateBundle(List<BundleEntry> entries) {
   final b = StringBuffer()
     ..writeln('// GENERATED CODE - DO NOT MODIFY BY HAND (dart_test_bundler)')
@@ -22,7 +23,7 @@ String generateBundle(List<BundleEntry> entries) {
     ..writeln("import 'package:test/test.dart';")
     ..writeln();
   for (final e in entries) {
-    b.writeln("import '../${dartEscape(e.path)}' as ${e.prefix};");
+    b.writeln("import '../../test/${dartEscape(e.path)}' as ${e.prefix};");
   }
   b
     ..writeln()

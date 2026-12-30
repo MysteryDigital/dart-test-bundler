@@ -60,7 +60,6 @@ Future<int> _runDoctor(DoctorOptions o, Console c) async {
   final seed = o.seed ?? DateTime.now().millisecondsSinceEpoch % 1000000;
   c.line('Doctor: ${files.length} bundleable files, seed $seed');
 
-  ensureIgnoreFiles(root);
   cleanBundleDir(root);
   final probe = OrderProbe(root, project.all);
   final orders = <OrderReport>[];

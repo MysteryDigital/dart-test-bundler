@@ -30,7 +30,7 @@ void main() {
     expect(v['culprit'], 'leak_a_test.dart');
     expect(v['failsAlone'], isFalse);
     expect(
-        Directory('${d.path}/test/test_bundle')
+        Directory('${d.path}/.dart_tool/dart_test_bundler')
             .listSync()
             .map((e) => e.path)
             .where((e) => e.contains('doctor_')),

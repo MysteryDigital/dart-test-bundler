@@ -5,7 +5,7 @@ import 'package:path/path.dart' as p;
 
 import '../util/paths.dart';
 
-/// `test/test_bundle/failed_tests.json`: files that failed in the last run.
+/// `.dart_tool/dart_test_bundler/failed_tests.json`: files that failed in the last run.
 class FailedStore {
   FailedStore(String root)
       : file = File(p.join(bundleDirOf(root), 'failed_tests.json'));

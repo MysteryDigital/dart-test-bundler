@@ -21,9 +21,8 @@ void main() {
     expect(rows.length, 2);
     expect(rows.first, startsWith('Author,Email,Tests count'));
     expect(rows.last.split(',')[2], '7');
-    expect(
-        fx(d, '.gitignore').readAsStringSync(), contains('test/test_bundle/'));
-    expect(fx(d, 'test/test_bundle/failed_tests.json').existsSync(), isFalse);
+    expect(fx(d, '.dart_tool/dart_test_bundler/failed_tests.json').existsSync(),
+        isFalse);
     expect(r.out, contains('Tests: 7  Passed: 6  Failed: 0  Skipped: 1'));
   }, skip: skipNoDart);
 
@@ -31,13 +30,10 @@ void main() {
     final d = await makeFixture();
     final r = await rocket(['run', '--faster', '-c', '2', d.path]);
     expect(r.code, 0, reason: '${r.out}\n${r.err}');
-    expect(fx(d, 'test/test_bundle/bundle0.dart').existsSync(), isTrue);
-    expect(fx(d, 'test/test_bundle/bundle1.dart').existsSync(), isTrue);
-    expect(fx(d, 'test/test_bundle/bundle2.dart').existsSync(), isFalse);
     expect(r.out, contains('Tests: 7'));
     final argv = buildTestArgv(jobs: 2, paths: [
-      'test/test_bundle/bundle0.dart',
-      'test/test_bundle/bundle1.dart'
+      '.dart_tool/dart_test_bundler/bundle0.dart',
+      '.dart_tool/dart_test_bundler/bundle1.dart'
     ]);
     expect(argv.take(5), ['test', '-j', '2', '--reporter', 'json']);
   }, skip: skipNoDart);
@@ -45,7 +41,9 @@ void main() {
   test('standalone files are not bundled but still run', () async {
     final d = await makeFixture();
     final r = await rocket(['run', d.path]);
-    final bundle = fx(d, 'test/test_bundle/bundle.dart').readAsStringSync();
+    await rocket(['bundle', d.path]);
+    final bundle =
+        fx(d, '.dart_tool/dart_test_bundler/bundle.dart').readAsStringSync();
     for (final f in ['annotated', 'args_main', 'async_main', 'part_of']) {
       expect(bundle, isNot(contains('${f}_test.dart')));
     }
@@ -62,7 +60,8 @@ void main() {
     expect(r.out, contains('dart test test/real_bug_test.dart'));
     expect(r.out, contains('Expected: <3>'));
     final j = json.decode(
-        fx(d, 'test/test_bundle/failed_tests.json').readAsStringSync()) as Map;
+        fx(d, '.dart_tool/dart_test_bundler/failed_tests.json')
+            .readAsStringSync()) as Map;
     expect(j['failedFiles'], ['real_bug_test.dart']);
   }, skip: skipNoDart);
 
@@ -79,7 +78,8 @@ void main() {
     bug.writeAsStringSync(bug.readAsStringSync().replaceAll('3);', '2);'));
     final green = await rocket(['run', '--failed', d.path]);
     expect(green.code, 0, reason: green.out);
-    expect(fx(d, 'test/test_bundle/failed_tests.json').existsSync(), isFalse);
+    expect(fx(d, '.dart_tool/dart_test_bundler/failed_tests.json').existsSync(),
+        isFalse);
 
     final third = await rocket(['run', '--failed', d.path]);
     expect(third.code, 0);
@@ -99,7 +99,8 @@ void main() {
     expect(r.out + r.err, contains('broken_test.dart'));
     expect(r.out, contains('Passed: 6'));
     final j = json.decode(
-        fx(d, 'test/test_bundle/failed_tests.json').readAsStringSync()) as Map;
+        fx(d, '.dart_tool/dart_test_bundler/failed_tests.json')
+            .readAsStringSync()) as Map;
     expect(j['failedFiles'], ['broken_test.dart']);
   }, skip: skipNoDart);
 
@@ -109,7 +110,8 @@ void main() {
     final r =
         await rocket(['run', '--no-report', d.path, '--', '--name', 'inc']);
     expect(r.code, 0, reason: r.out);
-    expect(fx(d, 'test/test_bundle/failed_tests.json').existsSync(), isTrue);
+    expect(fx(d, '.dart_tool/dart_test_bundler/failed_tests.json').existsSync(),
+        isTrue);
   }, skip: skipNoDart);
 
   test('a test that calls exit(0) is not reported as passed', () async {
@@ -160,7 +162,8 @@ void main() {
     final r = await rocket(['run', '--no-bundle', d.path]);
     expect(r.code, 0, reason: r.out);
     expect(r.out, contains('Tests: 7'));
-    expect(fx(d, 'test/test_bundle/bundle.dart').existsSync(), isFalse);
+    expect(fx(d, '.dart_tool/dart_test_bundler/bundle.dart').existsSync(),
+        isFalse);
   }, skip: skipNoDart);
 
   test('path with spaces', () async {
@@ -191,12 +194,30 @@ void main() {
     final d = await makeFixture();
     final r = await rocket(['bundle', '--faster', '-c', '2', d.path]);
     expect(r.code, 0);
+    expect(fx(d, '.dart_tool/dart_test_bundler/bundle1.dart').existsSync(),
+        isTrue);
+    expect(fx(d, '.dart_tool/dart_test_bundler/bundle2.dart').existsSync(),
+        isFalse);
     expect(r.out, isNot(contains('Tests:')));
-    final f = fx(d, 'test/test_bundle/bundle0.dart');
+    final f = fx(d, '.dart_tool/dart_test_bundler/bundle0.dart');
     expect(f.existsSync(), isTrue);
     final fmt = await Process.run(
         'dart', ['format', '--output=none', '--set-exit-if-changed', f.path]);
     expect(fmt.exitCode, 0);
+  }, skip: skipNoDart);
+
+  test('bundles live outside test/ and are gone after the run', () async {
+    final d = await makeFixture();
+    final r = await rocket(['run', '--faster', '-c', '2', d.path]);
+    expect(r.code, 0, reason: '${r.out}\n${r.err}');
+    expect(
+        Directory(p.join(d.path, 'test', 'test_bundle')).existsSync(), isFalse);
+    expect(
+        Directory(p.join(d.path, '.dart_tool', 'dart_test_bundler'))
+            .listSync()
+            .map((e) => p.basename(e.path))
+            .where((n) => n.startsWith('bundle')),
+        isEmpty);
   }, skip: skipNoDart);
 
   test('hook install', () async {

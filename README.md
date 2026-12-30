@@ -63,7 +63,7 @@ If `dart test` fails and finds no test failure (for example a compile error), da
 
     dartTestBundler bundle [path] [--faster -c n] [--exclude glob]
 
-Writes and formats the bundle files in `test/test_bundle/`. Runs no tests.
+Writes and formats the bundle files in `.dart_tool/dart_test_bundler/`. Runs no tests. The files stay there until the next `run` or `bundle`.
 
 ### doctor
 
@@ -111,9 +111,7 @@ A flag on the command line wins over the pubspec. An unknown key gives a warning
 
 ## How bundling works
 
-dart_test_bundler finds the files that end in `_test.dart` under `test/`. It skips `test/test_bundle/` and `test/fixtures/`. It writes one Dart file for each shard to `test/test_bundle/`. Each bundle imports its test files and calls their `main` inside a group. The group name is `tests` followed by the file path. All bundles run in one `dart test` process.
-
-dart_test_bundler adds `test/test_bundle/` to `.gitignore`. In a git repository it also adds `.testRocket/report.csv merge=union` to `.gitattributes`.
+dart_test_bundler finds the files that end in `_test.dart` under `test/`. It skips `test/fixtures/`. It writes one Dart file for each shard to `.dart_tool/dart_test_bundler/`, outside `test/`, so a test that scans `test/` never sees the generated files. Each bundle imports its test files by relative path (`../../test/...`) and calls their `main` inside a group. The group name is `tests` followed by the file path. All bundles run in one `dart test` process. `run` deletes the bundle files when it ends, also when the tests fail.
 
 ### Files that are not bundled
 
@@ -136,7 +134,7 @@ For pure Dart, `dart test` already loads each file as its own suite. Bundling mo
 
 ## Failed files
 
-After each run dart_test_bundler writes `test/test_bundle/failed_tests.json`. It holds the files that failed. If a run passes, the file is deleted. If a run fails and no file can be found for the failure, the old list stays and a warning shows. `run --failed` runs only the listed files. It does not add a report row (use `--report-partial` to add one).
+After each run dart_test_bundler writes `.dart_tool/dart_test_bundler/failed_tests.json`. It holds the files that failed. If a run passes, the file is deleted. If a run fails and no file can be found for the failure, the old list stays and a warning shows. `run --failed` runs only the listed files. It does not add a report row (use `--report-partial` to add one).
 
 ## Coverage
 

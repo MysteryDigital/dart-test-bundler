@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Generated bundle files now go to `.dart_tool/dart_test_bundler/` instead of `test/test_bundle/`. A test that scans `test/` no longer sees them. The failed list and the lock file moved there too.
+- `run` deletes its bundle files when it ends, also when the tests fail.
+
 ## 0.0.2
 
 - Fix the package archive: `lib/src/coverage/` is now included.

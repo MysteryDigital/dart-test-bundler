@@ -13,9 +13,9 @@ void main() {
 // ignore_for_file: library_prefixes, no_leading_underscores_for_library_prefixes
 import 'package:test/test.dart';
 
-import '../a/foo_test.dart' as _a;
-import '../b/bar_test.dart' as _b;
-import '../c_test.dart' as _c;
+import '../../test/a/foo_test.dart' as _a;
+import '../../test/b/bar_test.dart' as _b;
+import '../../test/c_test.dart' as _c;
 
 void main() {
   group('tests', () {
@@ -43,12 +43,12 @@ void main() {
   test(r"escapes ' and $", () {
     final src =
         generateBundle(const [BundleEntry(r"we'ird $dir/a_test.dart", 0)]);
-    expect(src, contains(r"'../we\'ird \$dir/a_test.dart'"));
+    expect(src, contains(r"'../../test/we\'ird \$dir/a_test.dart'"));
   });
 
-  test('uses ../ imports, package:test, no flutter', () {
+  test('uses ../../test/ imports, package:test, no flutter', () {
     final src = generateBundle(const [BundleEntry('a_test.dart', 0)]);
-    expect(src, contains("import '../a_test.dart'"));
+    expect(src, contains("import '../../test/a_test.dart'"));
     expect(src, contains("import 'package:test/test.dart';"));
     expect(src.toLowerCase(), isNot(contains('flutter')));
   });

@@ -4,6 +4,7 @@ import 'package:args/args.dart';
 import 'package:args/command_runner.dart';
 import 'package:path/path.dart' as p;
 
+import '../bundle/bundle_writer.dart';
 import '../config/config.dart';
 import '../coverage/coverage_gate.dart';
 import '../coverage/coverage_runner.dart';
@@ -132,119 +133,124 @@ Future<int> _executeRun(RunOptions o, Console c) async {
   }
   if (wantCoverage) cleanCoverage(root);
 
-  final collector = ResultCollector(root, project.all);
-  final printer = ProgressPrinter(c, o.verbosity, collector);
-  final argv = buildTestArgv(
-    jobs: plan.jobs,
-    coverageDir: wantCoverage ? rawCoverageDir : null,
-    passthrough: o.passthrough,
-    paths: plan.paths,
-  );
-  if (o.verbosity != Verbosity.quiet) c.line(c.bold('Launching your tests'));
-  final raw = <String>[];
-  final outcome = await runDart(root, argv, onLine: (l) {
-    final e = parseEventLine(l);
-    if (e == null) {
-      raw.add(l);
-      if (o.verbosity == Verbosity.verbose) c.line(l);
-      return;
-    }
-    collector.add(e);
-    printer.onEvent(e);
-  }, onStderrLine: o.verbosity == Verbosity.verbose ? c.error : null);
-  printer.finish();
-  collector.finish(outcome.wallClockMs);
-  final res = collector.result;
-
-  // One file that fails to compile fails the whole bundle. Run the files
-  // directly so the broken file is named and the others still run.
-  if (plan.bundleFiles.isNotEmpty && res.failures.any((f) => f.file == null)) {
-    c.warn('The bundle failed to load; running the files one by one.');
-    return _executeRun(o.withoutBundle(), c);
-  }
-
-  for (final f in res.failures) {
-    c.line(formatFailure(f, color: c.color));
-  }
-  var ok = outcome.exitCode == 0 && res.failures.isEmpty;
-  if (ok && (res.total == 0 || collector.unfinished > 0)) {
-    // For example a test called exit(0) and ended the process early.
-    ok = false;
-    c.error('The test process ended before all tests finished '
-        '(${collector.unfinished} unfinished, ${res.total} reported).');
-  }
-  if (outcome.exitCode != 0 && res.failures.isEmpty) {
-    c.error(
-        'dart test exited with code ${outcome.exitCode} and reported no test failures.');
-    final text = outcome.stderrText.trim().isNotEmpty
-        ? outcome.stderrText
-        : raw.join('\n');
-    if (text.trim().isNotEmpty) c.error(_tail(text));
-  }
-
-  // failed store
-  if (res.failedFiles.isNotEmpty) {
-    store.write(res.failedFiles, DateTime.now());
-  } else if (ok) {
-    // Only a run of every file can say that the earlier failures are fixed.
-    if (o.passthrough.isEmpty && o.exclude.isEmpty) store.delete();
-  } else {
-    c.warn(
-        'The run failed but no failing file could be mapped; the failed list is unchanged.');
-  }
-
-  // coverage
-  double? pct;
-  final repo = ReportRepository(root);
-  final gateMessages = <String>[];
-  if (wantCoverage) {
-    try {
-      pct = await buildLcov(root, cfg.coverageExclude);
-    } on Object catch (e) {
-      c.error('Could not build coverage: $e');
-      c.error(
-          'Add coverage as a dev dependency, or run: dart pub global activate coverage');
-    }
-    final gate = evaluateGate(
-      pct: pct,
-      min: effectiveMin(cli: o.minCoverage, pubspec: cfg.minCoverage),
-      failOnDrop: o.failOnDrop,
-      previous: o.failOnDrop ? repo.latestWithCoverage()?.coverage : null,
+  try {
+    final collector = ResultCollector(root, project.all);
+    final printer = ProgressPrinter(c, o.verbosity, collector);
+    final argv = buildTestArgv(
+      jobs: plan.jobs,
+      coverageDir: wantCoverage ? rawCoverageDir : null,
+      passthrough: o.passthrough,
+      paths: plan.paths,
     );
-    gateMessages.addAll(gate.messages);
-    if (!gate.ok) ok = false;
-  }
+    if (o.verbosity != Verbosity.quiet) c.line(c.bold('Launching your tests'));
+    final raw = <String>[];
+    final outcome = await runDart(root, argv, onLine: (l) {
+      final e = parseEventLine(l);
+      if (e == null) {
+        raw.add(l);
+        if (o.verbosity == Verbosity.verbose) c.line(l);
+        return;
+      }
+      collector.add(e);
+      printer.onEvent(e);
+    }, onStderrLine: o.verbosity == Verbosity.verbose ? c.error : null);
+    printer.finish();
+    collector.finish(outcome.wallClockMs);
+    final res = collector.result;
 
-  // report row
-  var reportNote = 'report row skipped';
-  if (partial && !o.reportPartial) {
-    reportNote = 'partial run, report row skipped';
-  } else if (o.report) {
-    repo.append(ReportRow(
-      author: await gitConfig(root, 'user.name') ?? 'Unknown',
-      email: await gitConfig(root, 'user.email') ?? 'unknown@local',
-      tests: res.total,
-      seconds: res.durationMs / 1000,
-      success: ok,
-      coverage: pct,
-      timestamp: DateTime.now().toUtc(),
-    ));
-    reportNote = 'report row added to .testRocket/report.csv';
-  }
-  if (o.report) writeTimings(root, res.fileSeconds);
+    // One file that fails to compile fails the whole bundle. Run the files
+    // directly so the broken file is named and the others still run.
+    if (plan.bundleFiles.isNotEmpty &&
+        res.failures.any((f) => f.file == null)) {
+      c.warn('The bundle failed to load; running the files one by one.');
+      return await _executeRun(o.withoutBundle(), c);
+    }
 
-  // summary
-  c.line('Tests: ${res.total}  Passed: ${res.passed}  Failed: ${res.failed}  '
-      'Skipped: ${res.skipped}  Duration: ${(res.durationMs / 1000).toStringAsFixed(1)}s');
-  if (wantCoverage) {
-    c.line(pct == null
-        ? 'Coverage: unavailable'
-        : 'Coverage: ${pct.toStringAsFixed(1)}%');
+    for (final f in res.failures) {
+      c.line(formatFailure(f, color: c.color));
+    }
+    var ok = outcome.exitCode == 0 && res.failures.isEmpty;
+    if (ok && (res.total == 0 || collector.unfinished > 0)) {
+      // For example a test called exit(0) and ended the process early.
+      ok = false;
+      c.error('The test process ended before all tests finished '
+          '(${collector.unfinished} unfinished, ${res.total} reported).');
+    }
+    if (outcome.exitCode != 0 && res.failures.isEmpty) {
+      c.error(
+          'dart test exited with code ${outcome.exitCode} and reported no test failures.');
+      final text = outcome.stderrText.trim().isNotEmpty
+          ? outcome.stderrText
+          : raw.join('\n');
+      if (text.trim().isNotEmpty) c.error(_tail(text));
+    }
+
+    // failed store
+    if (res.failedFiles.isNotEmpty) {
+      store.write(res.failedFiles, DateTime.now());
+    } else if (ok) {
+      // Only a run of every file can say that the earlier failures are fixed.
+      if (o.passthrough.isEmpty && o.exclude.isEmpty) store.delete();
+    } else {
+      c.warn(
+          'The run failed but no failing file could be mapped; the failed list is unchanged.');
+    }
+
+    // coverage
+    double? pct;
+    final repo = ReportRepository(root);
+    final gateMessages = <String>[];
+    if (wantCoverage) {
+      try {
+        pct = await buildLcov(root, cfg.coverageExclude);
+      } on Object catch (e) {
+        c.error('Could not build coverage: $e');
+        c.error(
+            'Add coverage as a dev dependency, or run: dart pub global activate coverage');
+      }
+      final gate = evaluateGate(
+        pct: pct,
+        min: effectiveMin(cli: o.minCoverage, pubspec: cfg.minCoverage),
+        failOnDrop: o.failOnDrop,
+        previous: o.failOnDrop ? repo.latestWithCoverage()?.coverage : null,
+      );
+      gateMessages.addAll(gate.messages);
+      if (!gate.ok) ok = false;
+    }
+
+    // report row
+    var reportNote = 'report row skipped';
+    if (partial && !o.reportPartial) {
+      reportNote = 'partial run, report row skipped';
+    } else if (o.report) {
+      repo.append(ReportRow(
+        author: await gitConfig(root, 'user.name') ?? 'Unknown',
+        email: await gitConfig(root, 'user.email') ?? 'unknown@local',
+        tests: res.total,
+        seconds: res.durationMs / 1000,
+        success: ok,
+        coverage: pct,
+        timestamp: DateTime.now().toUtc(),
+      ));
+      reportNote = 'report row added to .testRocket/report.csv';
+    }
+    if (o.report) writeTimings(root, res.fileSeconds);
+
+    // summary
+    c.line('Tests: ${res.total}  Passed: ${res.passed}  Failed: ${res.failed}  '
+        'Skipped: ${res.skipped}  Duration: ${(res.durationMs / 1000).toStringAsFixed(1)}s');
+    if (wantCoverage) {
+      c.line(pct == null
+          ? 'Coverage: unavailable'
+          : 'Coverage: ${pct.toStringAsFixed(1)}%');
+    }
+    gateMessages.forEach(c.line);
+    c.line(reportNote);
+    c.line(ok ? c.green('PASSED') : c.red('FAILED'));
+    return ok ? 0 : 1;
+  } finally {
+    cleanBundleDir(root);
   }
-  gateMessages.forEach(c.line);
-  c.line(reportNote);
-  c.line(ok ? c.green('PASSED') : c.red('FAILED'));
-  return ok ? 0 : 1;
 }
 
 class RunCommand extends Command<int> {
