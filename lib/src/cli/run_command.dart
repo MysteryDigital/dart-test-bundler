@@ -71,6 +71,12 @@ class RunOptions {
       );
 }
 
+bool _hasUnionRule(String root) {
+  final f = File(p.join(root, '.gitattributes'));
+  return !Directory(p.join(root, '.git')).existsSync() ||
+      (f.existsSync() && f.readAsStringSync().contains('report.csv'));
+}
+
 String _tail(String s, [int n = 25]) {
   final lines = s.trimRight().split('\n');
   return lines.sublist(lines.length > n ? lines.length - n : 0).join('\n');
@@ -233,6 +239,10 @@ Future<int> _executeRun(RunOptions o, Console c) async {
         timestamp: DateTime.now().toUtc(),
       ));
       reportNote = 'report row added to .testRocket/report.csv';
+      if (!_hasUnionRule(root)) {
+        reportNote += '\nhint: add ".testRocket/report.csv merge=union" '
+            'to .gitattributes to avoid merge conflicts in the report';
+      }
     }
     if (o.report) writeTimings(root, res.fileSeconds);
 

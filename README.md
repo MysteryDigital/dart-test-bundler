@@ -89,7 +89,7 @@ Exit codes:
 
     dartTestBundler hook install [path] [--force]
 
-Writes `.git/hooks/pre-commit`. The hook runs `dartTestBundler run --faster --coverage` and adds `.testRocket/report.csv` and `.gitattributes`. It does not replace an existing hook unless you pass `--force`.
+Writes `.git/hooks/pre-commit`. The hook runs `dartTestBundler run --faster --coverage` and adds `.testRocket/report.csv`. It does not replace an existing hook unless you pass `--force`.
 
 ## Configuration
 
@@ -143,6 +143,10 @@ dart_test_bundler runs `dart test --coverage=coverage/raw`. It converts the resu
 - If the percent is below 80, `--min-coverage 80` fails the run. A value that is equal passes.
 - `--fail-on-drop` compares with the newest row in `report.csv` that has a coverage value. If there is none, it passes and prints `baseline set`.
 - If coverage is required and cannot be measured, the run fails.
+
+## Files that dart_test_bundler writes
+
+`run` writes only these: `coverage/` (with `--coverage`), `.testRocket/` (the report and the timings, unless `--no-report`) and `.dart_tool/dart_test_bundler/`. It never edits `.gitignore`, `.gitattributes` or any file in your tests. In a git repository, when `.gitattributes` has no rule for the report, `run` prints a hint to add `.testRocket/report.csv merge=union`.
 
 ## Report
 
