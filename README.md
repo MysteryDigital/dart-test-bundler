@@ -111,7 +111,7 @@ A flag on the command line wins over the pubspec. An unknown key gives a warning
 
 ## How bundling works
 
-dart_test_bundler finds the files that end in `_test.dart` under `test/`. It skips `test/fixtures/`. It writes one Dart file for each shard to `.dart_tool/dart_test_bundler/`, outside `test/`, so a test that scans `test/` never sees the generated files. Each bundle imports its test files by relative path (`../../test/...`) and calls their `main` inside a group. The group name is `tests` followed by the file path. All bundles run in one `dart test` process. `run` deletes the bundle files when it ends, also when the tests fail.
+dart_test_bundler finds the files that end in `_test.dart` under `test/`. It skips `test/fixtures/`. It writes one Dart file for each shard to `.dart_tool/dart_test_bundler/`, outside `test/`, so a test that scans `test/` never sees the generated files. Each bundle imports its test files by relative path (`../../test/...`) and calls their `main` inside a group. The group name is `tests` followed by the file path. All bundles run in one `dart test` process. `run` deletes the bundle files when it ends, also when the tests fail, and when you stop it with Ctrl+C (SIGINT) or SIGTERM. Files are created with the default umask. dart_test_bundler never changes file modes.
 
 ### Files that are not bundled
 

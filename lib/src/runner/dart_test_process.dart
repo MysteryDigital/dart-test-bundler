@@ -32,9 +32,11 @@ Future<ProcessOutcome> runDart(
   List<String> argv, {
   required void Function(String line) onLine,
   void Function(String line)? onStderrLine,
+  void Function(Process proc)? onStart,
 }) async {
   final sw = Stopwatch()..start();
   final proc = await Process.start('dart', argv, workingDirectory: root);
+  onStart?.call(proc);
   final err = StringBuffer();
   final outDone = proc.stdout
       .transform(utf8.decoder)
@@ -50,6 +52,31 @@ Future<ProcessOutcome> runDart(
   final code = await proc.exitCode;
   await Future.wait([outDone, errDone]);
   return ProcessOutcome(code, err.toString(), sw.elapsedMilliseconds);
+}
+
+/// Runs [cleanup] and exits when SIGINT or SIGTERM arrives. Call the returned
+/// function to stop listening. shortcut: signals are not watchable on
+/// Windows, so a killed run there can leave its bundles until the next run.
+void Function() onTerminate(void Function() cleanup) {
+  final subs = <StreamSubscription<ProcessSignal>>[];
+  for (final (sig, code) in [
+    (ProcessSignal.sigint, 130),
+    (ProcessSignal.sigterm, 143),
+  ]) {
+    try {
+      subs.add(sig.watch().listen((_) {
+        cleanup();
+        exit(code);
+      }));
+    } on SignalException {
+      // Not supported on this platform.
+    }
+  }
+  return () {
+    for (final s in subs) {
+      s.cancel();
+    }
+  };
 }
 
 /// Whether `dart` can be started.

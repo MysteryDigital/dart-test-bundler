@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Generated bundle files now go to `.dart_tool/dart_test_bundler/` instead of `test/test_bundle/`. A test that scans `test/` no longer sees them. The failed list and the lock file moved there too.
-- `run` deletes its bundle files when it ends, also when the tests fail.
+- `run` deletes its bundle files when it ends, also when the tests fail or when SIGINT or SIGTERM stops it. It then stops the `dart test` process it started.
 - `run` and `doctor` no longer edit `.gitignore` or `.gitattributes`. `run` prints a hint when the report has no `merge=union` rule. The pre-commit hook no longer runs `git add .gitattributes`.
 
 ## 0.0.2

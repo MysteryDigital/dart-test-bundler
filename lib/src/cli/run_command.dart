@@ -139,6 +139,11 @@ Future<int> _executeRun(RunOptions o, Console c) async {
   }
   if (wantCoverage) cleanCoverage(root);
 
+  Process? child;
+  final stopWatching = onTerminate(() {
+    child?.kill();
+    cleanBundleDir(root);
+  });
   try {
     final collector = ResultCollector(root, project.all);
     final printer = ProgressPrinter(c, o.verbosity, collector);
@@ -150,16 +155,19 @@ Future<int> _executeRun(RunOptions o, Console c) async {
     );
     if (o.verbosity != Verbosity.quiet) c.line(c.bold('Launching your tests'));
     final raw = <String>[];
-    final outcome = await runDart(root, argv, onLine: (l) {
-      final e = parseEventLine(l);
-      if (e == null) {
-        raw.add(l);
-        if (o.verbosity == Verbosity.verbose) c.line(l);
-        return;
-      }
-      collector.add(e);
-      printer.onEvent(e);
-    }, onStderrLine: o.verbosity == Verbosity.verbose ? c.error : null);
+    final outcome = await runDart(root, argv,
+        onLine: (l) {
+          final e = parseEventLine(l);
+          if (e == null) {
+            raw.add(l);
+            if (o.verbosity == Verbosity.verbose) c.line(l);
+            return;
+          }
+          collector.add(e);
+          printer.onEvent(e);
+        },
+        onStderrLine: o.verbosity == Verbosity.verbose ? c.error : null,
+        onStart: (proc) => child = proc);
     printer.finish();
     collector.finish(outcome.wallClockMs);
     final res = collector.result;
@@ -259,6 +267,7 @@ Future<int> _executeRun(RunOptions o, Console c) async {
     c.line(ok ? c.green('PASSED') : c.red('FAILED'));
     return ok ? 0 : 1;
   } finally {
+    stopWatching();
     cleanBundleDir(root);
   }
 }
