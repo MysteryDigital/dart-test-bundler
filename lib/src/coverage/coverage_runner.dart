@@ -13,8 +13,9 @@ void cleanCoverage(String root) {
 }
 
 /// Converts the raw coverage into `coverage/lcov.info` and returns the
-/// percent. Throws when there is no raw data.
-Future<double?> buildLcov(String root, List<String> exclude) async {
+/// percent. Only files that a test loaded count, unless [includeUnloaded]. Throws when there is no raw data.
+Future<double?> buildLcov(String root, List<String> exclude,
+    {bool includeUnloaded = false}) async {
   final raw = Directory(p.join(root, rawCoverageDir));
   final files = raw.existsSync()
       ? raw
@@ -29,8 +30,10 @@ Future<double?> buildLcov(String root, List<String> exclude) async {
   final resolver = await Resolver.create(packagePath: p.absolute(root));
   var lcov = hits.formatLcov(resolver,
       basePath: p.absolute(root), reportOn: [p.join(p.absolute(root), 'lib')]);
-  lcov = addUnloadedFiles(filterLcov(lcov, exclude), root);
   lcov = filterLcov(lcov, exclude);
+  if (includeUnloaded) {
+    lcov = filterLcov(addUnloadedFiles(lcov, root), exclude);
+  }
   File(p.join(root, 'coverage', 'lcov.info')).writeAsStringSync(lcov);
   return lcovPercent(lcov);
 }

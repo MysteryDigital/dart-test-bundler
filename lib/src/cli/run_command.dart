@@ -29,6 +29,7 @@ class RunOptions {
     this.coverage = false,
     this.minCoverage,
     this.failOnDrop = false,
+    this.includeUnloaded = false,
     this.failed = false,
     this.noBundle = false,
     this.report = true,
@@ -44,6 +45,7 @@ class RunOptions {
   final bool coverage;
   final double? minCoverage;
   final bool failOnDrop;
+  final bool includeUnloaded;
   final bool failed;
   final bool noBundle;
   final bool report;
@@ -60,6 +62,7 @@ class RunOptions {
         coverage: coverage,
         minCoverage: minCoverage,
         failOnDrop: failOnDrop,
+        includeUnloaded: includeUnloaded,
         failed: failed,
         noBundle: true,
         report: report,
@@ -216,7 +219,8 @@ Future<int> _executeRun(RunOptions o, Console c) async {
     final gateMessages = <String>[];
     if (wantCoverage) {
       try {
-        pct = await buildLcov(root, cfg.coverageExclude);
+        pct = await buildLcov(root, cfg.coverageExclude,
+            includeUnloaded: o.includeUnloaded);
       } on Object catch (e) {
         c.error('Could not build coverage: $e');
         c.error(
@@ -282,6 +286,9 @@ class RunCommand extends Command<int> {
           help: 'Fail below this percent. Implies --coverage.')
       ..addFlag('fail-on-drop',
           help: 'Fail when coverage drops. Implies --coverage.')
+      ..addFlag('include-unloaded',
+          help: 'Count lib/ files that no test loads (zero hits). '
+              'Default: only loaded files, like coverage:test_with_coverage.')
       ..addFlag('failed', help: 'Run only the files that failed last time.')
       ..addFlag('bundle',
           defaultsTo: true,
@@ -321,6 +328,7 @@ class RunCommand extends Command<int> {
         coverage: r['coverage'] as bool,
         minCoverage: minValue,
         failOnDrop: r['fail-on-drop'] as bool,
+        includeUnloaded: r['include-unloaded'] as bool,
         failed: r['failed'] as bool,
         noBundle: !(r['bundle'] as bool),
         report: r['report'] as bool,

@@ -44,6 +44,7 @@ The package root is the last argument. The default is the current folder. The fo
 | `--coverage` | Collect coverage. |
 | `--min-coverage <pct>` | If coverage is below this value, the run fails. Turns coverage on. |
 | `--fail-on-drop` | If coverage is below the last recorded value, the run fails. Turns coverage on. |
+| `--include-unloaded` | Count `lib/` files that no test loads, with zero hits. Off by default. See Coverage. |
 | `--failed` | Run only the files that failed last time. |
 | `--no-bundle` | Run the files directly. No generated bundle. |
 | `--no-report` | Do not add a row to `.testRocket/report.csv`. |
@@ -138,7 +139,7 @@ After each run dart_test_bundler writes `.dart_tool/dart_test_bundler/failed_tes
 
 ## Coverage
 
-dart_test_bundler runs `dart test --coverage=coverage/raw`. It converts the result in process with the `coverage` package and writes `coverage/lcov.info`. It drops the files that match `coverage_exclude`. The percent is `LH / LF * 100`, with one decimal. Only files that the tests load appear in the result.
+dart_test_bundler runs `dart test --coverage=coverage/raw`. It converts the result in process with the `coverage` package and writes `coverage/lcov.info`. It drops the files that match `coverage_exclude`. The percent is `LH / LF * 100`, with one decimal. By default only the `lib/` files that the tests load appear in the result. This is the same definition as `dart run coverage:test_with_coverage`, so the numbers are comparable. A file that no test imports is not counted. With `--include-unloaded`, every `lib/**.dart` file that no test loaded is added with all its code lines at zero hits. The percent drops, and `--min-coverage` and `--fail-on-drop` use that same lcov file. The count of lines in an unloaded file is a text heuristic (no comments, directives or lone braces). Do not compare a percent from a run with the flag to one from a run without it. `--fail-on-drop` compares with the last report row, so keep the flag the same between runs.
 
 - If the percent is below 80, `--min-coverage 80` fails the run. A value that is equal passes.
 - `--fail-on-drop` compares with the newest row in `report.csv` that has a coverage value. If there is none, it passes and prints `baseline set`.
