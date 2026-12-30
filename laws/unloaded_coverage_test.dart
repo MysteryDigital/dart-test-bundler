@@ -16,6 +16,7 @@ class UnloadedFilesLaw extends Law {
   late Directory root;
   late Map<String, (int, int)> loaded; // path -> LF, LH
   late Set<String> libFiles;
+  late int expectedAdded; // code lines in the unloaded files
 
   @override
   void given() {
@@ -24,6 +25,7 @@ class UnloadedFilesLaw extends Law {
     Directory(p.join(root.path, 'lib')).createSync();
     loaded = {};
     libFiles = {};
+    expectedAdded = 0;
   }
 
   void lib(String name, String body) {
@@ -40,12 +42,23 @@ class UnloadedFilesLaw extends Law {
           loaded[name] = (10, a['hit']! as int);
           lib('l${a['n']}.dart', 'int f() => 1;\n' * 10);
         }),
-        action('unloaded_file', {'n': Gen.int(0, 4), 'lines': Gen.int(0, 8)},
-            (a) {
-          final name = 'u${a['n']}.dart';
-          if (loaded.containsKey('lib/$name')) return;
+        action('unloaded_file', {
+          'n': Gen.int(0, 4),
+          'lines': Gen.int(0, 8),
+          'dir': Gen.int(0, 2)
+        }, (a) {
+          final dir = ['', 'src/', 'src/deep/'][a['dir']! as int];
+          final name = '${dir}u${a['n']}.dart';
+          if (libFiles.contains('lib/$name')) return;
+          final n = a['lines']! as int;
           lib(name,
-              "import 'a.dart';\n// c\n/* b\n x */\n${'var x = 1;\n' * (a['lines']! as int)}}\n");
+              "import 'a.dart';\n// c\n/* b\n x */\n${'var x = 1;\n' * n}}\n");
+          expectedAdded += n;
+        }),
+        action('comment_only_file', {'n': Gen.int(0, 4)}, (a) {
+          final name = 'c${a['n']}.dart';
+          if (libFiles.contains('lib/$name')) return;
+          lib(name, "library;\nexport 'a.dart';\n// nothing\n/* x */\n");
         }),
       ];
 
@@ -77,6 +90,9 @@ class UnloadedFilesLaw extends Law {
       c.verify('SF:$f\n'.allMatches(out).length == 1, '$f not kept once');
     }
     c.verify(addUnloadedFiles(out, root.path) == out, 'not idempotent');
+    c.verify(olf - blf == expectedAdded,
+        'added ${olf - blf} lines, expected $expectedAdded');
+    c.verify(!out.contains('SF:lib/c'), 'a file with no code was added');
   }
 
   @override

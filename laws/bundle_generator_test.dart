@@ -29,6 +29,17 @@ class BundleImportsLaw extends Law {
     c.verify(imports.length == entries.length, 'wrong number of imports');
     c.verify(imports.every((l) => l.startsWith("import '../../test/")),
         'an import does not point into test/');
+    c.verify(
+        RegExp(r'^\s+_\w+\.main\(\);$', multiLine: true)
+                .allMatches(src)
+                .length ==
+            entries.length,
+        'main() not called once per file');
+    c.verify(
+        RegExp(r"^    group\('", multiLine: true).allMatches(src).length ==
+            entries.length,
+        'a group is missing');
+    c.verify(src.contains("group('tests'"), 'no root group');
     c.verify(entries.map((e) => e.prefix).toSet().length == entries.length,
         'a prefix was reused');
   }
