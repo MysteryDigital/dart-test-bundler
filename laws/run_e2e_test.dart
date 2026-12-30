@@ -81,6 +81,19 @@ class RunModesLaw extends Law {
     final report = File(p.join(dir.path, '.testRocket', 'report.csv'));
     final rows = report.existsSync() ? report.readAsLinesSync().length - 1 : 0;
     c.verify(rows == fullRuns, 'report has $rows rows after $fullRuns runs');
+    final left = Directory(p.join(dir.path, '.dart_tool', 'dart_test_bundler'));
+    c.verify(
+        !left.existsSync() ||
+            left
+                .listSync()
+                .every((e) => !p.basename(e.path).startsWith('bundle')),
+        'a bundle file was left behind');
+    for (final f in ['.gitignore', '.gitattributes', 'test/test_bundle']) {
+      c.verify(
+          FileSystemEntity.typeSync(p.join(dir.path, f)) ==
+              FileSystemEntityType.notFound,
+          '$f was created');
+    }
   }
 
   @override
